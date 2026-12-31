@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 from dataclasses import dataclass, field
 import json
@@ -277,6 +277,26 @@ class TuyaBLEDevice(TuyaBLEProtocol, TuyaBLEConnectionProfile):
         return await self._send_packet(
             TuyaBLECode.FUN_SENDER_DEVICE_STATUS,
             b"",
+            wait_for_response=self._connection_profile is None,
+        )
+
+    async def request_datapoints(self, dp_ids: Iterable[int]) -> bool:
+        """Ask the device to report the listed datapoints, writing nothing.
+
+        A status request normally has no payload and means "report everything".
+        The Tuya SDK also accepts a list of datapoint ids, one byte each. Some
+        firmware acknowledges the empty form without reporting anything.
+        """
+        payload = bytes(dp_ids)
+        if not payload:
+            return True
+        # A status request that opens a link itself is answered by the handshake,
+        # which would drop the list.
+        await self._ensure_connected()
+        _LOGGER.debug("%s: Requesting datapoints %s", self.address, list(payload))
+        return await self._send_packet(
+            TuyaBLECode.FUN_SENDER_DEVICE_STATUS,
+            payload,
             wait_for_response=self._connection_profile is None,
         )
 
