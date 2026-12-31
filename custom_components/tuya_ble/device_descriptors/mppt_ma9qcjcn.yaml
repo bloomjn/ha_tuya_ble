@@ -159,6 +159,7 @@ entities:
       name: Charging protection temperature
       device_class: temperature
       unit: "°C"
+      state_class: measurement
       entity_category: diagnostic
       restore: true
     - dp_id: 135
@@ -166,6 +167,7 @@ entities:
       name: Charging recovery temperature
       device_class: temperature
       unit: "°C"
+      state_class: measurement
       entity_category: diagnostic
       restore: true
     - dp_id: 137
