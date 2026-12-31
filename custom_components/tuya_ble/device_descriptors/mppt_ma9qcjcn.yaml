@@ -1,7 +1,8 @@
-# BougeRV BJ2440N 40A MPPT solar charge controller.
-# Read-only. Scaling checked against the Smart Life app: battery voltage,
-# controller temperature and battery level. Solar and load values are not
-# mapped yet.
+# BougeRV BJ2440N 40A MPPT solar charge controller. Read-only.
+# Matched to the Smart Life app: battery and load voltage, both temperatures,
+# battery level and most settings (shown only, never written).
+# Solar voltage and the (raw) sensors follow the same number order but have only
+# been seen at zero: their scale is unconfirmed, so (raw) values are unscaled.
 category: MPPT
 product_id: ma9qcjcn
 device_name: BougeRV BJ2440N
@@ -9,14 +10,54 @@ model_name: BJ2440N
 manufacturer: BougeRV
 entities:
   sensor:
-    - dp_id: 3
+    - dp_id: 101
+      translation_key: mppt_solar_voltage
+      name: Solar voltage
+      device_class: voltage
+      unit: V
+      state_class: measurement
+      coefficient: 100
+      suggested_display_precision: 1
+      restore: true
+    - dp_id: 102
+      translation_key: mppt_solar_current_raw
+      name: Solar current (raw)
+      icon: mdi:current-dc
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 103
+      translation_key: mppt_solar_power_raw
+      name: Solar power (raw)
+      icon: mdi:solar-power
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 105
       translation_key: mppt_battery_voltage
       name: Battery voltage
       device_class: voltage
       unit: V
       state_class: measurement
       coefficient: 100
-      suggested_display_precision: 2
+      suggested_display_precision: 1
+      restore: true
+    - dp_id: 106
+      translation_key: mppt_battery_current_raw
+      name: Battery current (raw)
+      icon: mdi:current-dc
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 107
+      translation_key: mppt_battery_power_raw
+      name: Battery power (raw)
+      icon: mdi:flash
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 108
+      translation_key: mppt_battery_temperature
+      name: Battery temperature
+      device_class: temperature
+      unit: "°C"
+      state_class: measurement
       restore: true
     - dp_id: 109
       translation_key: mppt_controller_temperature
@@ -24,6 +65,27 @@ entities:
       device_class: temperature
       unit: "°C"
       state_class: measurement
+      restore: true
+    - dp_id: 3
+      translation_key: mppt_load_voltage
+      name: Load voltage
+      device_class: voltage
+      unit: V
+      state_class: measurement
+      coefficient: 100
+      suggested_display_precision: 1
+      restore: true
+    - dp_id: 4
+      translation_key: mppt_load_current_raw
+      name: Load current (raw)
+      icon: mdi:current-dc
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 5
+      translation_key: mppt_load_power_raw
+      name: Load power (raw)
+      icon: mdi:flash
+      entity_category: diagnostic
       restore: true
     - dp_id: 151
       translation_key: mppt_battery_estimate
@@ -33,3 +95,106 @@ entities:
       state_class: measurement
       entity_category: diagnostic
       restore: true
+    - dp_id: 136
+      translation_key: mppt_charge_current_limit
+      name: Charging current limit
+      device_class: current
+      unit: A
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 117
+      translation_key: mppt_boost_reconnect_voltage
+      name: Boost reconnect voltage
+      device_class: voltage
+      unit: V
+      coefficient: 10
+      suggested_display_precision: 1
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 123
+      translation_key: mppt_overvoltage_disconnect
+      name: Overvoltage disconnect voltage
+      device_class: voltage
+      unit: V
+      coefficient: 10
+      suggested_display_precision: 1
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 124
+      translation_key: mppt_over_discharge_voltage
+      name: Over-discharge voltage
+      device_class: voltage
+      unit: V
+      coefficient: 10
+      suggested_display_precision: 1
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 125
+      translation_key: mppt_over_discharge_restore
+      name: Over-discharge restoring voltage
+      device_class: voltage
+      unit: V
+      coefficient: 10
+      suggested_display_precision: 1
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 127
+      translation_key: mppt_under_voltage_alarm
+      name: Under-voltage alarm voltage
+      device_class: voltage
+      unit: V
+      coefficient: 10
+      suggested_display_precision: 1
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 126
+      translation_key: mppt_over_discharge_delay
+      name: Over-discharge delay
+      icon: mdi:timer-outline
+      unit: s
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 134
+      translation_key: mppt_charge_protection_temp
+      name: Charging protection temperature
+      device_class: temperature
+      unit: "°C"
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 135
+      translation_key: mppt_charge_recovery_temp
+      name: Charging recovery temperature
+      device_class: temperature
+      unit: "°C"
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 137
+      translation_key: mppt_light_delay
+      name: Light control delay
+      icon: mdi:timer-outline
+      unit: s
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 138
+      translation_key: mppt_light_voltage
+      name: Light control voltage
+      device_class: voltage
+      unit: V
+      entity_category: diagnostic
+      restore: true
+    - dp_id: 111
+      translation_key: mppt_battery_type
+      name: Battery type code
+      icon: mdi:car-battery
+      entity_category: diagnostic
+      restore: true
+  binary_sensor:
+    - dp_id: 6
+      translation_key: mppt_load_output
+      name: Load output
+      icon: mdi:power-socket
+    - dp_id: 133
+      translation_key: mppt_low_temp_protection
+      name: Low temperature charging protection
+      icon: mdi:snowflake-alert
+      entity_category: diagnostic
