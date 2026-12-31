@@ -77,6 +77,9 @@ _CHILDREN = {
         "range",
     }),
 }
+# Products whose plain data point values are kept, to identify undocumented
+# data points. Text longer than one character may be an identifier: withheld.
+_DP_VALUE_PRODUCTS = frozenset({"ma9qcjcn"})
 _TYPES = frozenset({"null", "boolean", "number", "string", "object", "array", "other"})
 _STRUCTURAL = {
     (): _ROOT
@@ -284,6 +287,18 @@ class _Capture:
     nodes: int = 0
     bytes_used: int = 0
     truncated: bool = False
+    dp_values: bool = False
+
+    def _dp_value(self, value: Any, path: tuple[str, ...]) -> bool:
+        """Allow number, boolean and one-character enum values when opted in."""
+        return (
+            self.dp_values
+            and len(path) == 3
+            and path[:2] == ("dataPointInfo", "dps")
+            and _numeric_dp(path[2])
+            and isinstance(value, bool | int | float | str)
+            and not (isinstance(value, str) and len(value) > 1)
+        )
 
     def _over_budget(self, path: tuple[str, ...]) -> bool:
         """All recursion must stay inside processing and depth limits."""
@@ -372,7 +387,7 @@ class _Capture:
             )
         elif isinstance(value, list | tuple):
             result = self._array(value, path)
-        elif _allowed(path) and _scalar(value):
+        elif (_allowed(path) or self._dp_value(value, path)) and _scalar(value):
             self.bytes_used += len(value) if isinstance(value, str) else 32
             result = value
         else:
@@ -384,9 +399,9 @@ def capture_mobile_snapshot(
     app: str, records: Mapping[str, Any], operations: Mapping[str, bool]
 ) -> dict[str, Any]:
     """Capture target-device metadata only, never login/session information."""
-    capture = _Capture()
     record = records.get("device")
     record = record if isinstance(record, Mapping) else {}
+    capture = _Capture(dp_values=record.get("productId") in _DP_VALUE_PRODUCTS)
     snapshot = {
         "version": 1,
         "captured_at": dt_util.utcnow().isoformat(),
