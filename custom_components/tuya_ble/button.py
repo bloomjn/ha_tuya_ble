@@ -235,6 +235,17 @@ class TuyaBLERefreshStatusButton(TuyaBLEEntity, ButtonEntity):  # pylint: disabl
                 translation_domain=DOMAIN,
                 translation_key="refresh_status_unacknowledged",
             )
+        if self.coordinator.queries_by_id:
+            try:
+                await asyncio.wait_for(
+                    self.coordinator.async_query_datapoints(), STATUS_REQUEST_TIMEOUT
+                )
+            except (TimeoutError, *BLE_CONNECTION_EXCEPTIONS) as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="refresh_status_failed",
+                    translation_placeholders={"error": type(err).__name__},
+                ) from err
 
 
 async def async_setup_entry(  # noqa: S7503

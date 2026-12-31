@@ -31,6 +31,13 @@ from .tuya_ble import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Products that acknowledge an empty status request without reporting anything,
+# so their mapped data points are requested by id.
+LISTED_QUERY_PRODUCTS = frozenset({"ma9qcjcn"})
+LISTED_QUERY_SETTLE = 3.0
+# Stop asking one by one once this many requests in a row bring nothing.
+LISTED_QUERY_MAX_MISSES = 5
+
 
 class TuyaBLECoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Data coordinator for receiving Tuya BLE updates."""
@@ -253,13 +260,45 @@ class TuyaBLECoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._disconnected:
             self._disconnected = False
             _LOGGER.debug("%s: Connected", self.device.address)
-            if not self.device.status_requested_on_connect:
+            if self.queries_by_id or not self.device.status_requested_on_connect:
                 self._async_request_status()
             self.async_update_listeners()
 
     async def _async_status_request(self) -> None:
         """Issue the status request and discard its acknowledgement result."""
         await self.device.update()
+        if self.queries_by_id:
+            await self.async_query_datapoints()
+
+    @property
+    def queries_by_id(self) -> bool:
+        """Return whether this product needs its data points requested by id."""
+        return self.device.product_id in LISTED_QUERY_PRODUCTS
+
+    async def async_query_datapoints(self) -> None:
+        """Request every mapped data point by id, then any that stay missing.
+
+        This only reads. The full list goes out first; firmware that answers
+        single ids only is covered by asking for the remainder one at a time.
+        """
+        wanted = sorted(self._resolve_dp_classification()[1])
+        await self.device.request_datapoints(wanted)
+        await asyncio.sleep(LISTED_QUERY_SETTLE)
+        misses = 0
+        for dp_id in wanted:
+            if dp_id in self._received_datapoints:
+                continue
+            if misses >= LISTED_QUERY_MAX_MISSES:
+                break
+            await self.device.request_datapoints([dp_id])
+            await asyncio.sleep(LISTED_QUERY_SETTLE / 3)
+            misses = 0 if dp_id in self._received_datapoints else misses + 1
+        _LOGGER.debug(
+            "%s: %d of %d requested data points received this session",
+            self.device.address,
+            len(self._received_datapoints.intersection(wanted)),
+            len(wanted),
+        )
 
     @callback
     def _async_request_status(self) -> None:
